@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LAST TRAIN — Train Station Survival FPS</title>
+<link rel="stylesheet" href="ui/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./libs/three.module.min.js",
+    "three/addons/": "./libs/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ===================== HUD ===================== -->
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="lowhp-vignette"></div>
+
+  <div id="crosshair">
+    <span class="ch ch-t"></span><span class="ch ch-b"></span>
+    <span class="ch ch-l"></span><span class="ch ch-r"></span>
+    <span class="ch-dot"></span>
+  </div>
+  <div id="hitmarker"><span></span><span></span><span></span><span></span></div>
+
+  <div id="damage-dir"></div>
+
+  <!-- top center: wave + objective -->
+  <div id="hud-top-center">
+    <div id="wave-label">WAVE <span id="wave-num">1</span></div>
+    <div id="objective">
+      <span id="objective-text">Eliminate the enemies</span>
+      <span id="enemies-left">0 remaining</span>
+    </div>
+    <div id="intermission" class="hidden"><span id="inter-time">12</span><small>NEXT WAVE</small></div>
+  </div>
+
+  <!-- top right: score -->
+  <div id="hud-top-right">
+    <div class="hud-chip"><small>SCORE</small><span id="score">0</span></div>
+    <div class="hud-chip"><small>BEST</small><span id="best">0</span></div>
+  </div>
+
+  <!-- bottom left: health -->
+  <div id="hud-bottom-left">
+    <div id="health-wrap">
+      <svg id="hp-icon" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 21s-7.5-4.9-10-9.4C.2 8.3 2.1 4.5 5.7 4.1c2.2-.3 4.2.9 5.3 2.6l1 1.5 1-1.5c1.1-1.7 3.1-2.9 5.3-2.6 3.6.4 5.5 4.2 3.7 7.5C19.5 16.1 12 21 12 21z"/></svg>
+      <div id="health-bar"><div id="health-fill"></div></div>
+      <span id="health-num">100</span>
+    </div>
+    <div id="status-chips">
+      <span id="chip-flash" class="chip hidden">FLASHLIGHT</span>
+      <span id="chip-sprint" class="chip hidden">SPRINT</span>
+    </div>
+  </div>
+
+  <!-- bottom right: ammo -->
+  <div id="hud-bottom-right">
+    <div id="weapon-name">PX-9</div>
+    <div id="ammo-wrap">
+      <span id="ammo-mag">12</span><span class="slash">/</span><span id="ammo-res">∞</span>
+    </div>
+    <div id="weapon-slots">
+      <span class="wslot" data-w="0"><b>1</b> PX-9</span>
+      <span class="wslot" data-w="1"><b>2</b> VK-47</span>
+      <span class="wslot" data-w="2"><b>3</b> TG-12</span>
+    </div>
+  </div>
+
+  <div id="center-msg" class="hidden"></div>
+  <div id="killfeed"></div>
+  <div id="hint-bar" class="hidden"></div>
+</div>
+
+<!-- ===================== MAIN MENU ===================== -->
+<div id="menu-main" class="screen hidden">
+  <div class="menu-panel">
+    <div id="title-block">
+      <div id="title-sub">CENTRAL STATION — NIGHT SHIFT</div>
+      <h1 id="title-main">LAST<span>TRAIN</span></h1>
+      <div id="title-line"></div>
+    </div>
+    <div class="menu-buttons">
+      <button id="btn-start" class="menu-btn primary">START SHIFT</button>
+      <button id="btn-help" class="menu-btn">HOW TO PLAY</button>
+      <button id="btn-settings" class="menu-btn">SETTINGS</button>
+    </div>
+    <div id="main-controls">
+      <div id="mc-title">CONTROLS</div>
+      <div id="mc-grid">
+        <span><kbd>W A S D</kbd>Move</span>
+        <span><kbd>Mouse</kbd>Aim</span>
+        <span><kbd>Shift</kbd>Sprint</span>
+        <span><kbd>Space</kbd>Jump</span>
+        <span><kbd>Ctrl</kbd>Crouch</span>
+        <span><kbd>F</kbd>Flashlight</span>
+        <span><kbd>LMB</kbd>Fire</span>
+        <span><kbd>RMB</kbd>Aim (ADS)</span>
+        <span><kbd>R</kbd>Reload</span>
+        <span><kbd>1 2 3</kbd>Weapons</span>
+        <span><kbd>I</kbd>Inspect</span>
+        <span><kbd>Esc</kbd>Pause</span>
+      </div>
+    </div>
+    <div id="main-foot">WAVE SURVIVAL FPS &nbsp;•&nbsp; 3 WEAPONS &nbsp;•&nbsp; TACTICAL AI</div>
+  </div>
+</div>
+
+<!-- ===================== HOW TO PLAY ===================== -->
+<div id="menu-help" class="screen hidden">
+  <div class="menu-panel wide">
+    <h2>HOW TO PLAY</h2>
+    <div class="help-grid">
+      <div class="help-col">
+        <h3>MOVEMENT</h3>
+        <ul>
+          <li><kbd>W A S D</kbd> move</li>
+          <li><kbd>Mouse</kbd> aim</li>
+          <li><kbd>Shift</kbd> sprint</li>
+          <li><kbd>Space</kbd> jump</li>
+          <li><kbd>Ctrl</kbd> crouch</li>
+          <li><kbd>F</kbd> flashlight</li>
+        </ul>
+      </div>
+      <div class="help-col">
+        <h3>COMBAT</h3>
+        <ul>
+          <li><kbd>Left Click</kbd> fire / <kbd>Right Click</kbd> aim (ADS)</li>
+          <li><kbd>R</kbd> reload</li>
+          <li><kbd>1 2 3</kbd> / <kbd>Scroll</kbd> switch weapon</li>
+          <li><kbd>I</kbd> inspect weapon</li>
+          <li><kbd>Esc</kbd> pause</li>
+        </ul>
+      </div>
+      <div class="help-col">
+        <h3>MISSION</h3>
+        <p>Survive the waves of invaders at Central Station. They patrol the rails, hear your shots, use cover and attack in groups.</p>
+        <p>Ammo and med kits drop from enemies. Red barrels explode. Headshots deal bonus damage.</p>
+      </div>
+    </div>
+    <button id="btn-help-back" class="menu-btn">BACK</button>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS ===================== -->
+<div id="menu-settings" class="screen hidden">
+  <div class="menu-panel">
+    <h2>SETTINGS</h2>
+    <div class="setting-row">
+      <label>Sensitivity <span id="val-sens">1.0</span></label>
+      <input id="set-sens" type="range" min="0.2" max="3" step="0.1" value="1">
+    </div>
+    <div class="setting-row">
+      <label>Volume <span id="val-vol">80</span></label>
+      <input id="set-vol" type="range" min="0" max="100" step="5" value="80">
+    </div>
+    <div class="setting-row">
+      <label>Graphics quality</label>
+      <div class="seg" id="set-quality">
+        <button data-q="0">LOW</button>
+        <button data-q="1" class="on">MEDIUM</button>
+        <button data-q="2">HIGH</button>
+      </div>
+    </div>
+    <div class="setting-row row-check">
+      <label class="check"><input id="set-invert" type="checkbox"> Invert Y axis</label>
+      <label class="check"><input id="set-shake" type="checkbox" checked> Screen shake</label>
+    </div>
+    <button id="btn-settings-back" class="menu-btn">BACK</button>
+  </div>
+</div>
+
+<!-- ===================== PAUSE ===================== -->
+<div id="menu-pause" class="screen hidden">
+  <div class="menu-panel">
+    <h2>PAUSED</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume" class="menu-btn primary">RESUME</button>
+      <button id="btn-restart" class="menu-btn">RESTART SHIFT</button>
+      <button id="btn-quit" class="menu-btn">MAIN MENU</button>
+    </div>
+    <div id="pause-stats"></div>
+  </div>
+</div>
+
+<!-- ===================== GAME OVER ===================== -->
+<div id="menu-end" class="screen hidden">
+  <div class="menu-panel">
+    <h2 id="end-title">SHIFT OVER</h2>
+    <div id="end-sub">The station has fallen.</div>
+    <div id="end-stats"></div>
+    <div class="menu-buttons">
+      <button id="btn-end-restart" class="menu-btn primary">TRY AGAIN</button>
+      <button id="btn-end-menu" class="menu-btn">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LOADING ===================== -->
+<div id="loading">
+  <div id="load-inner">
+    <div id="load-title">LAST TRAIN</div>
+    <div id="load-bar"><div id="load-fill"></div></div>
+    <div id="load-msg">Preparing the station...</div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
