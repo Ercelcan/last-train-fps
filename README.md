@@ -3,6 +3,8 @@
 Complete FPS game running 100% in the browser (Three.js), with no external assets:
 every model, texture, animation and sound is generated procedurally.
 
+**Play online:** https://ercelcan.github.io/last-train-fps/
+
 ## How to play
 
 1. Double-click **`run-server.bat`** (uses the installed Python), or run:
